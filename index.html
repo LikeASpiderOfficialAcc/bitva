@@ -1305,7 +1305,7 @@ function init(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  if(!ac){ac=new AC();out=ac.createGain();out.gain.value=off?0:.5;out.connect(ac.destination);
   noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
- if(ac.state!='running')ac.resume().then(beat).catch(()=>{});
+ if(ac.state!='running')ac.resume().catch(()=>{});
 }
 function env(node,at,len,vol,src=node){try{const g=ac.createGain();g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+len);node.connect(g);g.connect(out);src.start(at);src.stop(at+len)}catch(e){console.warn(e)}}
 function tone(f,len,type='square',vol=.15,wait=0,to=f){if(!ac||off)return;const o=ac.createOscillator(),at=ac.currentTime+wait;o.type=type;o.frequency.setValueAtTime(f,at);o.frequency.exponentialRampToValueAtTime(to,at+len);env(o,at,len,vol)}
