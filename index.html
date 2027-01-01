@@ -1433,8 +1433,10 @@ const _draw=window.draw;window.draw=()=>{_draw();if(G&&G.chef)chefDraw(G)};
 // музыка: спокойная тема в меню, боевая в бою
 const hz=n=>440*Math.pow(2,(n-69)/12);
 const SONG={
- menu:{gap:300,bass:[48,45,41,43],chord:[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],
-  mel:[76,0,79,0,84,0,79,0, 76,0,72,0,76,0,0,0, 77,0,81,0,77,0,72,0, 74,0,79,0,74,0,71,0]},
+ menu:{gap:290,bass:[48,43,45,41,48,40,41,43],
+  chord:[[60,64,67],[59,62,67],[57,60,64],[57,60,65],[60,64,67],[59,64,67],[57,60,65],[59,62,67]],
+  mel:[76,0,0,79,0,0,84,0, 83,0,0,79,0,0,74,0, 76,0,0,81,0,0,84,0, 81,0,0,0,77,0,0,0,
+       79,0,0,84,0,0,88,0, 86,0,0,83,0,0,79,0, 81,0,84,0,81,0,77,0, 79,0,0,0,74,0,0,0]},
  war:{gap:200,bass:[45,41,43,40],chord:[[57,60,64],[53,57,60],[55,59,62],[52,56,59]],
   mel:[69,0,72,69,76,0,74,72, 69,0,65,69,72,0,69,0, 71,0,74,71,79,0,77,74, 76,0,74,0,71,68,71,0]}
 };
@@ -1448,16 +1450,26 @@ function beat(){clearTimeout(tm);
  if(warm===null)warm=ac.currentTime;
  if(ac.currentTime-warm<.8)return;
  if(name!=mode){mode=name;step=0}
- const i=step++%32,bar=i>>3,q=i%8;
+ const i=step++%t.mel.length,bar=i>>3,q=i%8;
  if(name=='war'){
   tone(hz(t.bass[bar]+(q%2?12:0)),.18,'triangle',.16);
   if(q%4==0)tone(130,.14,'sine',.35,0,45);
   if(q%4==2)hiss(.12,3000,.18);
   hiss(.03,8000,.06);
- }else if(q%4==0)tone(hz(t.bass[bar]),.8,'triangle',.18);
- tone(hz(t.chord[bar][q%3]),.25,'sine',.06);
- if(t.mel[i])tone(hz(t.mel[i]),name=='war'?.22:.5,name=='war'?'square':'triangle',name=='war'?.05:.11);
+   tone(hz(t.chord[bar][q%3]),.25,'sine',.06);
+  if(t.mel[i])tone(hz(t.mel[i]),.22,'square',.05);
+ }else{
+  // меню: мягкие струнные, перебор арфы и колокольчики
+  const c=t.chord[bar];
+  if(q==0){c.forEach(n=>soft(hz(n),2.8,.035,.6));soft(hz(t.bass[bar]),2.4,.13,.08)}
+  soft(hz([c[0],c[1],c[2],c[0]+12,c[1]+12,c[0]+12,c[2],c[1]][q]),.9,.045,.01,'triangle');
+  if(t.mel[i]){soft(hz(t.mel[i]),1.6,.09,.02);soft(hz(t.mel[i]+12),.9,.018,.02)}
+ }
 }
+// нота с плавным началом и затуханием
+function soft(f,len,vol,attack,type='sine'){const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime;o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(vol,at+attack);g.gain.exponentialRampToValueAtTime(.001,at+len);
+ o.connect(g);g.connect(out);o.start(at);o.stop(at+len)}
 beat();
 
 const b=document.createElement('button');
