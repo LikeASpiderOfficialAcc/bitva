@@ -647,13 +647,38 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @keyframes boom{30%{opacity:1;transform:scale(1.4)}}@keyframes openL{to{transform:translateX(-101%)}}@keyframes openR{to{transform:translateX(101%)}}
 @media(prefers-reduced-motion:reduce){.flag,.scroll,.boom.hit{animation:none}.door{display:none}.l-card.l-glow,.l-zone.l-ready{animation:none;outline:3px solid #ffe48a}}
 </style>`);
+// подсказки стражника под именем: по словам в нике, по длине и просто так
+const NICK_WORDS=[
+ [/кот|кис|cat/i,['Кот у ворот? Мышам в замке конец.','Мур! Такого воина и гладить страшно.']],
+ [/[её]ж/i,['Колючее имя. Обниматься с тобой не буду.']],
+ [/барсук/i,['Барсук! Норы под башнями рыть запрещено.']],
+ [/гус/i,['Гусь? Стража уже боится, что ущипнёшь.']],
+ [/лось/i,['Лось! Пригнись, ворота низковаты.']],
+ [/волк|wolf/i,['Волк? Овец из королевской кухни не трогать.']],
+ [/дракон|dragon/i,['Дракон! Только замок не подпали.']],
+ [/корол|king/i,['Король? У нас уже есть один, не спорьте.']],
+ [/рыцар|knight/i,['Рыцарь! Доспехи почистил?']],
+ [/(^|\s)(бро|bro)($|\s)/i,['Бро! Свои люди проходят без очереди.']],
+ [/(^|\s)(про|pro|босс|boss)($|\s)/i,['Уверенно! Докажешь это на арене.']]
+];
+function nickHint(v){
+ if(!v)return 'Ну же, не молчи.';
+ // один и тот же ник всегда получает одну и ту же фразу
+ const n=[...v].reduce((h,c)=>(h*31+c.codePointAt(0))>>>0,7),one=a=>a[n%a.length];
+ if(v.length<3)return one(['Коротковато… Но продолжай.','Ещё пару букв, путник.','И это всё? Чернила ещё есть!','Начало хорошее. А дальше?']);
+ const w=NICK_WORDS.find(x=>x[0].test(v));if(w)return one(w[1]);
+ if(/^\d+$/.test(v))return one(['Одни цифры? Ты часом не шифр?','Числом тебя ещё не называли.']);
+ if(/\d/.test(v))return one([v+'? С цифрами, значит, не первый такой.','Цифры в имени! Летописец озадачен.']);
+ if(v.length>10)return one(['Ого, такое имя и на знамя еле влезет!','Пока выговоришь, бой закончится.','Длинно! Глашатаю придётся набрать воздуха.']);
+ return one([v+'? Хм, звучит грозно.',v+'! Соперники уже дрожат.','Так и запишу: '+v+'. Красиво!','Слыхал я про героя по имени '+v+'. Или нет…',v+'? Барды такое легко зарифмуют.','Хорошее имя для победителя.',v+', значит. Башни тебя запомнят.','С таким именем только в бой!']);
+}
 // без ника в меню не пускаем
 function needNick(){if((S.name||'').trim())return false;if(document.getElementById('nickgate'))return true;
 const o=document.createElement('div');o.id='nickgate';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.className='hello';
 o.innerHTML='<div class="flag"><i>💂</i><b>???</b></div><div class="scroll"><p aria-live="polite">Стой! Ворота закрыты. Назовись, путник, и я впишу тебя в летопись.</p></div><input maxlength="14" placeholder="Твой ник" aria-label="Твой ник"><button>🎲 Придумай мне прозвище</button><button class="go" disabled>🚪 Открыть ворота</button>';
 const i=o.querySelector('input'),[dice,b]=o.querySelectorAll('button'),fl=o.querySelector('.flag b'),say_=o.querySelector('p'),pick=a=>a[Math.random()*a.length|0];
 i.oninput=()=>{const v=i.value.trim();b.disabled=!v;fl.textContent=v||'???';
-say_.textContent=!v?'Ну же, не молчи.':v.length<3?'Коротковато… Но продолжай.':v.length>10?'Ого, такое имя и на знамя еле влезет!':v+'? Хм, звучит грозно.'};
+say_.textContent=nickHint(v)};
 dice.onclick=()=>{i.value=pick(['Лютый','Хитрый','Громкий','Сонный','Дикий'])+' '+pick(['Ёж','Барсук','Гусь','Кот','Лось']);i.oninput()};
 const ok=()=>{const v=i.value.trim();if(!v)return;S.name=v;if(!S.cups&&!S.guided){S.askGuide=1;S.guided=1}save();o.remove();const n=app.querySelector('#nick');if(n)n.value=v;askGuide();
 for(const c of['door','door r']){const d=document.createElement('div');d.className=c;document.body.append(d);setTimeout(()=>d.remove(),1500)}};
