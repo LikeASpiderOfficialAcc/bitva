@@ -1593,28 +1593,32 @@ menu();
 <script>
 // === Обновления с подтверждением администратора ===
 // Новую версию загружают в репозиторий как next.html. «Да» у администратора копирует её в index.html,
-// после чего остальные телефоны обновляются сами. Ключ GitHub хранится только в телефоне администратора.
+// после чего остальные телефоны обновляются сами. Ключ GitHub нигде не сохраняется: он вводится при подтверждении.
 (()=>{
-const VER=2027010103;
+const VER=2027010104;
 if(!/^https?:$/.test(location.protocol))return;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 // вход администратора: открыть игру по адресу с #admin на конце
-if(location.hash=='#admin'){const t=prompt('Ключ администратора (GitHub token). Пустое поле: выйти из режима администратора');if(t!=null)put('ghToken',t.trim());history.replaceState(null,'',location.pathname+location.search)}
+// старый сохранённый ключ удаляем, режим администратора остаётся
+if(get('ghToken')!=null){if(get('ghToken'))put('admin','1');try{localStorage.removeItem('ghToken')}catch(e){}}
+if(location.hash=='#admin'){put('admin',confirm('Включить режим администратора на этом телефоне? «Отмена» выключит его.')?'1':'');history.replaceState(null,'',location.pathname+location.search)}
 const owner=location.hostname.split('.')[0],repo=location.pathname.split('/')[1],dir=location.pathname.replace(/[^/]*$/,'');
 const ver=t=>+((t.match(/const VER=(\d+);/)||[])[1]||0);
 const free=()=>!G&&!document.querySelector('.over,.arfx')&&document.activeElement?.tagName!='INPUT';
-const remote=async f=>{const r=await fetch(dir+f+'?check='+Date.now(),{cache:'no-store'});return r.ok?ver(await r.text()):0};
-async function api(file,body){const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${file}`+(body?'':'?t='+Date.now()),{method:body?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+get('ghToken'),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+// no-cache: если файл не менялся, сервер отвечает коротким 304 и игра не качается заново
+const remote=async f=>{const r=await fetch(dir+f,{cache:'no-cache'});return r.ok?ver(await r.text()):0};
+async function api(token,file,body){const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${file}`+(body?'':'?t='+Date.now()),{method:body?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
 if(!r.ok)throw new Error(r.status);return r.json()}
-async function approve(){const next=await api('next.html'),cur=await api('index.html');
+async function approve(token){const next=await api(token,'next.html'),cur=await api(token,'index.html');
 if(ver(atob(next.content.replace(/\n/g,'')))<=VER)throw new Error('в next.html нет новой версии');
-await api('index.html',{message:'Обновление игры подтверждено',content:next.content.replace(/\n/g,''),sha:cur.sha})}
+await api(token,'index.html',{message:'Обновление игры подтверждено',content:next.content.replace(/\n/g,''),sha:cur.sha})}
 function ask(v){const o=document.createElement('div');o.className='over';o.style.padding='20px';
-o.innerHTML='<p>🆕 Есть новое обновление. Выпустить его для всех?</p><button class="go">✅ Подтвердить обновление</button><button>Нет</button>';
+o.innerHTML='<p>🆕 Есть новое обновление. Выпустить его для всех?</p><input type="password" autocomplete="current-password" placeholder="Ключ GitHub"><button class="go">✅ Подтвердить обновление</button><button>Нет</button>';
 const p=o.querySelector('p'),[yes,no]=o.querySelectorAll('button');
 no.onclick=()=>{put('updNo',v);o.remove()};
-yes.onclick=async()=>{yes.disabled=no.disabled=true;p.textContent='Выпускаю…';
-try{await approve();p.textContent='Готово! Телефоны обновятся через пару минут.';yes.remove()}
+const key=o.querySelector('input');
+yes.onclick=async()=>{const token=key.value.trim();if(!token){key.focus();return}yes.disabled=no.disabled=true;p.textContent='Выпускаю…';
+try{await approve(token);key.remove();p.textContent='Готово! Телефоны обновятся через пару минут.';yes.remove()}
 catch(e){p.textContent='Не получилось ('+e.message+'). Проверь ключ и файл next.html.';yes.disabled=false}
 no.disabled=false;no.textContent='Закрыть';no.onclick=()=>o.remove()};
 document.body.append(o)}
@@ -1623,10 +1627,10 @@ async function check(){if(busy||document.hidden)return;busy=true;
 try{const v=await remote('index.html');
 // версия уже подтверждена: обновляемся
 if(v>VER){if(free()&&new URLSearchParams(location.search).get('v')!=v){save();location.replace(location.pathname+'?v='+v)}}
-else if(get('ghToken')){const n=await remote('next.html');if(n>VER&&n!=get('updNo')&&free())ask(n)}}
+else if(get('admin')){const n=await remote('next.html');if(n>VER&&n!=get('updNo')&&free())ask(n)}}
 catch(e){}
 busy=false}
-setInterval(check,60000);
+setInterval(check,30000);
 document.addEventListener('visibilitychange',check);
 check();
 })();
