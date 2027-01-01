@@ -1413,12 +1413,15 @@ const SONG={
  war:{gap:200,bass:[45,41,43,40],chord:[[57,60,64],[53,57,60],[55,59,62],[52,56,59]],
   mel:[69,0,72,69,76,0,74,72, 69,0,65,69,72,0,69,0, 71,0,74,71,79,0,77,74, 76,0,74,0,71,68,71,0]}
 };
-let mode='';
+let mode='',warm=null;
 let tm;
 function beat(){clearTimeout(tm);
  const name=G?'war':'menu',t=SONG[name];
  tm=setTimeout(beat,G&&G.time<60?160:t.gap);
- if(!ac||ac.state!='running'||off||document.hidden)return;
+ if(!ac||ac.state!='running'||off||document.hidden){warm=null;return}
+ // на части телефонов звук в первый миг после включения идёт рывком: ждём, пока часы звука пройдут 0,8 с
+ if(warm===null)warm=ac.currentTime;
+ if(ac.currentTime-warm<.8)return;
  if(name!=mode){mode=name;step=0}
  const i=step++%32,bar=i>>3,q=i%8;
  if(name=='war'){
